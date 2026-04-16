@@ -8,6 +8,7 @@ import cv2
 import PIL
 from PIL import Image
 import numpy as np
+from typing import cast
 from torch.utils.data import Dataset
 from config import config as cfg
 from util.augmentation import augment_img
@@ -61,7 +62,8 @@ class RoiDataset(Dataset):
     def __len__(self):
         return len(self._roidb)
 
-    def __add__(self, other):
+    def __add__(self, other):  # pyright: ignore[reportIncompatibleMethodOverride]
+        other = cast('RoiDataset', other)
         self._roidb = self._roidb + other._roidb
         self._image_paths = self._image_paths + other._image_paths
         return self

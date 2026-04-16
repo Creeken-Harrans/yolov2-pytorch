@@ -10,7 +10,13 @@ from __future__ import print_function
 import xml.etree.ElementTree as ET
 import os
 import pickle
+from typing import Optional, cast
 import numpy as np
+
+
+def _require_text(node: Optional[ET.Element], field: str) -> str:
+  assert node is not None and node.text is not None, '{} is missing'.format(field)
+  return node.text
 
 
 def parse_rec(filename):
@@ -19,15 +25,15 @@ def parse_rec(filename):
   objects = []
   for obj in tree.findall('object'):
     obj_struct = {}
-    obj_struct['name'] = obj.find('name').text
-    obj_struct['pose'] = obj.find('pose').text
-    obj_struct['truncated'] = int(obj.find('truncated').text)
-    obj_struct['difficult'] = int(obj.find('difficult').text)
-    bbox = obj.find('bndbox')
-    obj_struct['bbox'] = [int(bbox.find('xmin').text),
-                          int(bbox.find('ymin').text),
-                          int(bbox.find('xmax').text),
-                          int(bbox.find('ymax').text)]
+    obj_struct['name'] = _require_text(obj.find('name'), 'name')
+    obj_struct['pose'] = _require_text(obj.find('pose'), 'pose')
+    obj_struct['truncated'] = int(_require_text(obj.find('truncated'), 'truncated'))
+    obj_struct['difficult'] = int(_require_text(obj.find('difficult'), 'difficult'))
+    bbox = cast(ET.Element, obj.find('bndbox'))
+    obj_struct['bbox'] = [int(_require_text(bbox.find('xmin'), 'xmin')),
+                          int(_require_text(bbox.find('ymin'), 'ymin')),
+                          int(_require_text(bbox.find('xmax'), 'xmax')),
+                          int(_require_text(bbox.find('ymax'), 'ymax'))]
     objects.append(obj_struct)
 
   return objects
@@ -134,7 +140,7 @@ def voc_eval(detpath,
   for imagename in imagenames:
     R = [obj for obj in recs[imagename] if obj['name'] == classname]
     bbox = np.array([x['bbox'] for x in R])
-    difficult = np.array([x['difficult'] for x in R]).astype(np.bool)
+    difficult = np.array([x['difficult'] for x in R], dtype=bool)
     det = [False] * len(R)
     npos = npos + sum(~difficult)
     class_recs[imagename] = {'bbox': bbox,
@@ -169,6 +175,7 @@ def voc_eval(detpath,
       ovmax = -np.inf
       BBGT = R['bbox'].astype(float)
 
+      jmax = -1
       if BBGT.size > 0:
         # compute overlaps
         # intersection

@@ -15,7 +15,7 @@ import os
 import cv2
 import numpy as np
 import torch
-import PIL
+from PIL import Image
 import PIL.ImageDraw as ImageDraw
 import PIL.ImageFont as ImageFont
 
@@ -59,7 +59,8 @@ def _draw_single_box(image, xmin, ymin, xmax, ymax, display_str, font=FONT, colo
              (right, top), (left, top)], width=thickness, fill=color)
     text_bottom = bottom
     # Reverse list and print from bottom to top.
-    text_width, text_height = font.getsize(display_str)
+    left_px, top_px, right_px, bottom_px = font.getbbox(display_str)
+    text_width, text_height = right_px - left_px, bottom_px - top_px
     margin = np.ceil(0.05 * text_height)
 
     # draw.rectangle(
@@ -94,7 +95,8 @@ def draw_detection_boxes(image, boxes, gt_classes=None, class_names=None):
     for i in range(num_boxes):
         bbox = tuple(np.round(boxes[i, :4]).astype(np.int64))
         score = boxes[i, 4]
-        gt_class_ind = gt_classes[i]
+        assert gt_classes is not None and class_names is not None
+        gt_class_ind = int(gt_classes[i])
         class_name = class_names[gt_class_ind]
         disp_str = '{}: {:.2f}'.format(class_name, score)
         disp_image = _draw_single_box(disp_image,
@@ -132,7 +134,7 @@ def plot_boxes(im_data, boxes, gt_classes=None, class_names=None):
         im_data = im_data.astype(np.uint8)
         boxes = boxes.numpy()
         gt_classes = gt_classes.numpy() if gt_classes is not None else None
-    elif isinstance(im_data, PIL.JpegImagePlugin.JpegImageFile):
+    elif isinstance(im_data, Image.Image):
         im_data = np.copy(np.array(im_data))
     elif isinstance(im_data, np.ndarray):
         im_data = np.copy(np.array(im_data))
@@ -143,7 +145,8 @@ def plot_boxes(im_data, boxes, gt_classes=None, class_names=None):
         bbox = tuple(np.round(boxes[i, :]).astype(np.int64))
         cv2.rectangle(im_data, bbox[0:2], bbox[2:4], (0, 205, 0), 2)
         if gt_classes is not None:
-            class_name = class_names[gt_classes[i]]
+            assert class_names is not None
+            class_name = class_names[int(gt_classes[i])]
             cv2.putText(im_data, '%s' % class_name, (bbox[0], bbox[1] + 15), cv2.FONT_HERSHEY_PLAIN,
                         2.0, (0, 0, 255), thickness=1)
     return im_data

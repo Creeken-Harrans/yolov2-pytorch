@@ -13,6 +13,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.autograd import Variable
+from typing import Optional, cast
 
 from config import config as cfg
 from darknet import Darknet19
@@ -41,7 +42,7 @@ class Yolov2(nn.Module):
     num_classes = 20
     num_anchors = 5
 
-    def __init__(self, classes=None, weights_file=False):
+    def __init__(self, classes=None, weights_file: Optional[str] = None):
         super(Yolov2, self).__init__()
         if classes:
             self.num_classes = len(classes)
@@ -60,12 +61,12 @@ class Yolov2(nn.Module):
         self.conv2 = darknet19.layer5
 
         # detection layers
-        self.conv3 = nn.Sequential(conv_bn_leaky(1024, 1024, kernel_size=3, return_module=True),
-                                   conv_bn_leaky(1024, 1024, kernel_size=3, return_module=True))
+        self.conv3 = nn.Sequential(cast(nn.Module, conv_bn_leaky(1024, 1024, kernel_size=3, return_module=True)),
+                                   cast(nn.Module, conv_bn_leaky(1024, 1024, kernel_size=3, return_module=True)))
 
-        self.downsampler = conv_bn_leaky(512, 64, kernel_size=1, return_module=True)
+        self.downsampler = cast(nn.Module, conv_bn_leaky(512, 64, kernel_size=1, return_module=True))
 
-        self.conv4 = nn.Sequential(conv_bn_leaky(1280, 1024, kernel_size=3, return_module=True),
+        self.conv4 = nn.Sequential(cast(nn.Module, conv_bn_leaky(1280, 1024, kernel_size=3, return_module=True)),
                                    nn.Conv2d(1024, (5 + self.num_classes) * self.num_anchors, kernel_size=1))
 
         self.reorg = ReorgLayer()

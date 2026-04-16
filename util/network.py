@@ -14,6 +14,7 @@ class WeightLoader(object):
         self.buf = None
 
     def load_conv_bn(self, conv_model, bn_model):
+        assert self.buf is not None
         num_w = conv_model.weight.numel()
         num_b = bn_model.bias.numel()
         bn_model.bias.data.copy_(
@@ -33,6 +34,7 @@ class WeightLoader(object):
         self.start = self.start + num_w
 
     def load_conv(self, conv_model):
+        assert self.buf is not None
         num_w = conv_model.weight.numel()
         num_b = conv_model.bias.numel()
         conv_model.bias.data.copy_(

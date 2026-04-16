@@ -44,7 +44,7 @@ def random_scale_translation(img, boxes, jitter=0.2):
 
     # if flip
     if np.random.randint(2):
-        cropped = cropped.transpose(Image.FLIP_LEFT_RIGHT)
+        cropped = cropped.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         boxes[:, 0::2] = (sw-1) - boxes[:, 2::-2]
 
     return cropped, boxes

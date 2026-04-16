@@ -14,9 +14,15 @@ import numpy as np
 import scipy.sparse
 import uuid
 import xml.etree.ElementTree as ET
+from typing import Optional, cast
 from .voc_eval import voc_eval
 
 from .imdb import imdb, data_dir
+
+
+def _require_text(node: Optional[ET.Element], field: str) -> str:
+    assert node is not None and node.text is not None, '{} is missing'.format(field)
+    return node.text
 
 
 class pascal_voc(imdb):
@@ -124,7 +130,7 @@ class pascal_voc(imdb):
         if not self.config['use_diff']:
             # Exclude the samples labeled as difficult
             non_diff_objs = [
-                obj for obj in objs if int(obj.find('difficult').text) == 0]
+                obj for obj in objs if int(_require_text(obj.find('difficult'), 'difficult')) == 0]
             # if len(non_diff_objs) != len(objs):
             #     print 'Removed {} difficult objects'.format(
             #         len(objs) - len(non_diff_objs))
@@ -136,14 +142,14 @@ class pascal_voc(imdb):
 
         # Load object bounding boxes into a data frame.
         for ix, obj in enumerate(objs):
-            bbox = obj.find('bndbox')
+            bbox = cast(ET.Element, obj.find('bndbox'))
             # Make pixel indexes 0-based
-            x1 = float(bbox.find('xmin').text) - 1
-            y1 = float(bbox.find('ymin').text) - 1
-            x2 = float(bbox.find('xmax').text) - 1
-            y2 = float(bbox.find('ymax').text) - 1
+            x1 = float(_require_text(bbox.find('xmin'), 'xmin')) - 1
+            y1 = float(_require_text(bbox.find('ymin'), 'ymin')) - 1
+            x2 = float(_require_text(bbox.find('xmax'), 'xmax')) - 1
+            y2 = float(_require_text(bbox.find('ymax'), 'ymax')) - 1
 
-            cls = self._class_to_ind[obj.find('name').text.lower().strip()]
+            cls = self._class_to_ind[_require_text(obj.find('name'), 'name').lower().strip()]
             boxes[ix, :] = [x1, y1, x2, y2]
             gt_classes[ix] = cls
 
@@ -230,7 +236,7 @@ class pascal_voc(imdb):
 
     def evaluate_detections(self, all_boxes, output_dir=None):
         self._write_voc_results_file(all_boxes)
-        self._do_python_eval(output_dir)
+        self._do_python_eval(output_dir or 'output')
         if self.config['cleanup']:
             for cls in self._classes:
                 if cls == '__background__':

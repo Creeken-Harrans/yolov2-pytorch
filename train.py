@@ -9,6 +9,7 @@ import argparse
 import time
 import torch
 import torch.nn as nn
+from typing import Optional, cast
 
 from torch.autograd import Variable
 from torch.utils.data import DataLoader
@@ -87,6 +88,7 @@ def train():
     lr = args.lr
 
     # initial tensorboardX writer
+    writer: Optional[SummaryWriter] = None
     if args.use_tfboard:
         if args.exp_name == 'default':
             writer = SummaryWriter()
@@ -216,6 +218,7 @@ def train():
                 if args.use_tfboard:
 
                     n_iter = (epoch - 1) * iters_per_epoch + step + 1
+                    assert writer is not None
                     writer.add_scalar('losses/loss', loss_temp, n_iter)
                     writer.add_scalar('losses/iou_loss', iou_loss_v, n_iter)
                     writer.add_scalar('losses/box_loss', box_loss_v, n_iter)
@@ -227,7 +230,7 @@ def train():
         if epoch % args.save_interval == 0:
             save_name = os.path.join(output_dir, 'yolov2_epoch_{}.pth'.format(epoch))
             torch.save({
-                'model': model.module.state_dict() if args.mGPUs else model.state_dict(),
+                'model': cast(nn.Module, model.module).state_dict() if args.mGPUs else model.state_dict(),
                 'epoch': epoch,
                 'lr': lr
                 }, save_name)

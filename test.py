@@ -12,7 +12,7 @@ from dataset.roidb import RoiDataset
 from yolo_eval import yolo_eval
 from util.visualize import draw_detection_boxes
 import matplotlib.pyplot as plt
-from util.network import WeightLoader
+from typing import Any, cast
 from torch.utils.data import DataLoader
 from config import config as cfg
 
@@ -114,7 +114,7 @@ def test():
 
     dataset_size = len(val_imdb.image_index)
 
-    all_boxes = [[[] for _ in range(dataset_size)] for _ in range(val_imdb.num_classes)]
+    all_boxes: list[list[Any]] = [[[] for _ in range(dataset_size)] for _ in range(val_imdb.num_classes)]
 
     det_file = os.path.join(args.output_dir, 'detections.pkl')
 
@@ -131,24 +131,26 @@ def test():
                 img_id += 1
                 output = [item[i].data for item in yolo_outputs]
                 im_info = {'width': im_infos[i][0], 'height': im_infos[i][1]}
-                detections = yolo_eval(output, im_info, conf_threshold=args.conf_thresh,
-                                       nms_threshold=args.nms_thresh)
+                detections = cast(torch.Tensor, yolo_eval(output, im_info, conf_threshold=args.conf_thresh,
+                                       nms_threshold=args.nms_thresh))
                 print('im detect [{}/{}]'.format(img_id+1, len(val_dataset)))
-                if len(detections) > 0:
+                if detections.numel() > 0:
+                    det_classes = detections[:, -1].to(torch.long)
                     for cls in range(val_imdb.num_classes):
-                        inds = torch.nonzero(detections[:, -1] == cls).view(-1)
+                        inds = torch.nonzero(det_classes == cls, as_tuple=False).view(-1)
                         if inds.numel() > 0:
-                            cls_det = torch.zeros((inds.numel(), 5))
-                            cls_det[:, :4] = detections[inds, :4]
-                            cls_det[:, 4] = detections[inds, 4] * detections[inds, 5]
+                            cls_det = torch.zeros((inds.numel(), 5), dtype=detections.dtype, device=detections.device)
+                            selected = detections.index_select(0, inds)
+                            cls_det[:, :4] = selected[:, :4]
+                            cls_det[:, 4] = selected[:, 4] * selected[:, 5]
                             all_boxes[cls][img_id] = cls_det.cpu().numpy()
 
                 if args.vis:
                     img = Image.open(val_imdb.image_path_at(img_id))
-                    if len(detections) == 0:
+                    if detections.numel() == 0:
                         continue
                     det_boxes = detections[:, :5].cpu().numpy()
-                    det_classes = detections[:, -1].long().cpu().numpy()
+                    det_classes = detections[:, -1].to(torch.long).cpu().numpy()
                     im2show = draw_detection_boxes(img, det_boxes, det_classes, class_names=val_imdb.classes)
                     plt.figure()
                     plt.imshow(im2show)
