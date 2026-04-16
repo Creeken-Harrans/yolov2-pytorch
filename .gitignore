@@ -1,0 +1,9 @@
+*.xml
+*.jpg
+*.png
+*.txt
+*.tar
+*.pth
+*.m
+__pycache__/
+util/arial.ttf
